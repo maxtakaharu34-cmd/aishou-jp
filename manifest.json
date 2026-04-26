@@ -1,0 +1,18 @@
+{
+  "name": "相性診断",
+  "short_name": "相性",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ff5fa2",
+  "theme_color": "#ff5fa2",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
