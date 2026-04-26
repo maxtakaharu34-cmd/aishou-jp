@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+<meta name="theme-color" content="#ff5fa2" />
+<title>相性診断</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+P+One&family=Kosugi+Maru&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0;height:100%;overflow:hidden}
+body{font-family:"Kosugi Maru",system-ui,sans-serif;color:#3a0040;background:linear-gradient(180deg,#ffe5ee,#ff5fa2);touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{display:flex;flex-direction:column;height:100dvh;padding:14px;gap:10px;max-width:480px;margin:0 auto}
+.title{font-family:"Mochiy Pop P One",sans-serif;font-size:24px;color:#fff;-webkit-text-stroke:2.5px #3a0040;paint-order:stroke fill;text-shadow:3px 3px 0 #ff1f7c;text-align:center;margin:6px 0}
+.input-card{background:#fff;border:3px solid #3a0040;border-radius:14px;padding:14px;box-shadow:3px 3px 0 #3a0040;display:flex;flex-direction:column;gap:8px}
+.input-card label{font-size:11px;font-weight:bold;color:#ff5fa2}
+.input-card input{background:#fff5f8;border:2px solid #3a0040;border-radius:8px;padding:10px;font-size:15px;font-family:inherit;width:100%}
+.go{background:#ff5fa2;color:#fff;border:3px solid #3a0040;padding:12px;font-family:"Mochiy Pop P One",sans-serif;font-size:14px;border-radius:12px;cursor:pointer;box-shadow:3px 3px 0 #3a0040}
+.go:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #3a0040}
+.result{flex:1;background:#fff;border:3px solid #3a0040;border-radius:18px;padding:16px;box-shadow:4px 4px 0 #3a0040;display:none;flex-direction:column;align-items:center;gap:10px;overflow-y:auto}
+.result.show{display:flex}
+.pair{display:flex;align-items:center;gap:10px;font-family:"Mochiy Pop P One",sans-serif;font-size:18px}
+.pair .heart{font-size:32px;animation:beat 1s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+.score{font-family:"Mochiy Pop P One",sans-serif;font-size:80px;color:#ff5fa2;-webkit-text-stroke:3px #3a0040;paint-order:stroke fill;line-height:1}
+.score small{font-size:24px}
+.bar{width:100%;height:24px;background:#ffe5ee;border:2px solid #3a0040;border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,#5fc4ff,#ffe066,#ff5fa2);width:0;transition:width 1.5s ease-out}
+.lvl{font-family:"Mochiy Pop P One",sans-serif;font-size:14px;background:#ffe066;border:2px solid #3a0040;padding:6px 14px;border-radius:999px}
+.cmt{font-size:13px;line-height:1.7;text-align:center;background:#fff5f8;border:2px dashed #ff5fa2;border-radius:10px;padding:10px}
+.actions{display:flex;gap:8px;justify-content:center}
+.actions button{flex:1;background:#fff;color:#3a0040;border:3px solid #3a0040;padding:10px;font-family:"Mochiy Pop P One",sans-serif;font-size:12px;border-radius:12px;cursor:pointer;box-shadow:2px 2px 0 #3a0040}
+.actions .share{background:#1da1f2;color:#fff}
+.actions button:disabled{opacity:.4}
+</style>
+</head>
+<body>
+<div id="app">
+<h1 class="title">相性診断 💞</h1>
+<div class="input-card">
+  <label>あなたの名前</label>
+  <input id="n1" type="text" placeholder="例: たろう" maxlength="20"/>
+  <label>相手の名前</label>
+  <input id="n2" type="text" placeholder="例: はなこ" maxlength="20"/>
+  <button class="go" id="btn-go">💕 診断する</button>
+</div>
+<div class="result" id="result">
+  <div class="pair"><span id="p1">—</span><span class="heart">💞</span><span id="p2">—</span></div>
+  <div class="score"><span id="pct">0</span><small>%</small></div>
+  <div class="bar"><div class="bar-fill" id="fill"></div></div>
+  <div class="lvl" id="lvl">—</div>
+  <div class="cmt" id="cmt">—</div>
+</div>
+<div class="actions">
+  <button id="btn-share" class="share" disabled>🔗 シェア</button>
+</div>
+</div>
+<script>
+(()=>{
+'use strict';
+const SHARE_URL='https://maxtakaharu34-cmd.github.io/aishou-jp/';
+const LEVELS=[
+{min:90,lvl:'ソウルメイト 💖',cmts:['もう運命としか言えない！','このまま結婚しちゃえ','他には目もくれないで','一生離れられない縁']},
+{min:75,lvl:'ベスカ 💕',cmts:['めっちゃ良い感じ！','大事に育てたい関係','言わなくても通じ合える','理想のカップル']},
+{min:60,lvl:'相性◎ 💗',cmts:['楽しい時間が続く','喧嘩しても仲直り早い','一緒にいて楽','信頼が深まる']},
+{min:45,lvl:'ふつう 💛',cmts:['じわじわ良くなりそう','焦らず関係を築こう','友達からスタートが吉','時間が必要なタイプ']},
+{min:30,lvl:'波あり 🤔',cmts:['価値観が違うかも','ぶつかりやすい','努力すれば化ける','違う魅力に気づくかも']},
+{min:0,lvl:'試練 ⚡',cmts:['お互い違いを認めて','まず友達でいよう','距離を保つのが吉','奇跡を起こす覚悟で']}
+];
+const $=(id)=>document.getElementById(id);
+function hash(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h}
+let lastResult=null;
+function go(){
+  const n1=$('n1').value.trim(),n2=$('n2').value.trim();
+  if(!n1||!n2){return}
+  const sorted=[n1,n2].sort().join('|');
+  const h=hash(sorted);
+  // weight toward the middle for fun
+  const raw=h%101;
+  const pct=Math.min(99,Math.max(15,raw));
+  const L=LEVELS.find(L=>pct>=L.min);
+  const cmt=L.cmts[h%L.cmts.length];
+  $('p1').textContent=n1;$('p2').textContent=n2;
+  $('lvl').textContent=L.lvl;$('cmt').textContent=cmt;
+  $('result').classList.add('show');
+  // animate score
+  let cur=0;
+  const id=setInterval(()=>{cur+=2;if(cur>=pct){cur=pct;clearInterval(id)}$('pct').textContent=cur},25);
+  $('fill').style.width=pct+'%';
+  fanfare();
+  $('btn-share').disabled=false;lastResult={n1,n2,pct,lvl:L.lvl};
+}
+let ac=null;const en=()=>{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac};
+const beep=(f,d,t='triangle',g=.13)=>{const a=en();const o=a.createOscillator();const gn=a.createGain();o.type=t;o.frequency.value=f;gn.gain.value=g;gn.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(gn).connect(a.destination);o.start();o.stop(a.currentTime+d)};
+const fanfare=()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.18),i*120))};
+$('btn-go').addEventListener('click',()=>{en();go()});
+$('btn-share').addEventListener('click',()=>{
+  if(!lastResult)return;
+  const txt=`${lastResult.n1} と ${lastResult.n2} の相性は【${lastResult.pct}%】${lastResult.lvl} #相性診断`;
+  window.open(`https://x.com/intent/post?text=${encodeURIComponent(txt)}&url=${encodeURIComponent(SHARE_URL)}`,'_blank','noopener,noreferrer');
+});
+})();
+</script>
+</body>
+</html>
